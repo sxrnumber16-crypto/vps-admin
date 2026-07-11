@@ -1,0 +1,17 @@
+# JTG Panel deployment framework - gitignore
+# (No secrets are committed; .env is generated at runtime with 600 perms.)
+
+# Local overrides
+.env
+.env.*
+!.env.example
+
+# Logs / runtime artifacts
+*.log
+logs/*
+!logs/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

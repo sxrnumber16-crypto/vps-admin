@@ -1,0 +1,3 @@
+# Keep the deploy/logs directory under version control.
+# Real installer logs are written to /var/log/jtg-panel (see common.sh).
+.jtg-panel-deploy-keep

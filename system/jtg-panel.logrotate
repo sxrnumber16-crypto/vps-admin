@@ -1,0 +1,21 @@
+# JTG Panel - logrotate configuration
+# Installed to: /etc/logrotate.d/jtg-panel
+/var/log/jtg-panel/*.log {
+    daily
+    missingok
+    rotate 14
+    compress
+    delaycompress
+    notifempty
+    create 0640 jtg adm
+    sharedscripts
+    postrotate
+        # Reload (not restart) services that hold open log file handles
+        if command -v pm2 >/dev/null 2>&1; then
+            su -s /bin/bash jtg -c "PM2_HOME=/home/jtg/.pm2 pm2 reloadLogs" >/dev/null 2>&1 || true
+        fi
+        if [ -f /var/run/nginx.pid ]; then
+            kill -USR1 "$(cat /var/run/nginx.pid)" 2>/dev/null || true
+        fi
+    endscript
+}

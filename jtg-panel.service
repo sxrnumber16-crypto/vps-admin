@@ -1,0 +1,59 @@
+# =============================================================================
+# JTG Panel - jtg-panel.service  (systemd unit)
+#
+# Installed to: /etc/systemd/system/jtg-panel.service
+#
+# Responsibilities:
+#   * Start the application on boot (WantedBy=multi-user.target)
+#   * Restart the whole PM2 tree automatically if PM2 itself crashes
+#     (Restart=always). Individual Node workers are restarted by PM2, so a
+#     single worker crash never takes the panel down.
+#   * Recover automatically after VPS reboot / Docker restart / Nginx restart.
+#
+# PM2 runs with --no-daemon so systemd owns the process tree directly.
+# =============================================================================
+
+[Unit]
+Description=JTG Panel (PM2 managed Node.js application)
+Documentation=https://github.com/JishnuTheGamer/Jtg
+After=network-online.target docker.service nginx.service
+Wants=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_USER__
+WorkingDirectory=__INSTALL_DIR__
+
+# Run PM2 in the foreground so systemd supervises it directly.
+ExecStart=/usr/bin/pm2 start __INSTALL_DIR__/ecosystem.config.js --no-daemon --env production
+ExecReload=/usr/bin/pm2 reload __INSTALL_DIR__/ecosystem.config.js --env production
+ExecStop=/usr/bin/pm2 stop   __INSTALL_DIR__/ecosystem.config.js
+TimeoutStartSec=60
+TimeoutStopSec=30
+Restart=always
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+# The app must write to its data / backups / log directories:
+ReadWritePaths=__INSTALL_DIR__ /var/log/jtg-panel /run/jtg-panel /home/__APP_USER__/.pm2
+ProtectHome=false
+PrivateTmp=false
+# The panel legitimately needs the Docker socket; allow access to it.
+# (The app user is a member of the 'docker' group.)
+SupplementaryGroups=docker
+
+# PM2 runtime
+Environment=PM2_HOME=/home/__APP_USER__/.pm2
+Environment=NODE_ENV=production
+
+# Forward stdout/stderr to the journal (also captured by PM2 log files).
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=jtg-panel
+
+[Install]
+WantedBy=multi-user.target

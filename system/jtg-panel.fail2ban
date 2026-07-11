@@ -1,0 +1,27 @@
+# JTG Panel - Fail2Ban jail configuration
+# Installed to: /etc/fail2ban/jail.d/jtg-panel.conf
+# Protects the panel login endpoint and SSH from brute-force attacks.
+
+[DEFAULT]
+maxretry = 5
+bantime = 1h
+findtime = 10m
+backend = systemd
+
+# --- Protect the JTG Panel login API from credential stuffing ---
+# failregex is provided inline (no separate filter.d file required).
+[jtg-panel-auth]
+enabled = true
+port = 80,443
+logpath = /var/log/jtg-panel/nginx-access.log
+maxretry = 10
+bantime = 6h
+# Matches 401 responses on the login route
+failregex = ^<HOST> -.*"(POST|GET) /api/auth/login HTTP/.*" 401
+
+# --- Harden SSH (uses the default sshd filter) ---
+[sshd]
+enabled = true
+port = 22
+maxretry = 5
+bantime = 1h
