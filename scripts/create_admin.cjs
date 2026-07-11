@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 // =============================================================================
-// JTG Panel - scripts/create_admin.js
+// JTG Panel - scripts/create_admin.cjs
 // Non-interactive admin user bootstrap. Used by install.sh / update.sh so the
 // panel is immediately usable without manual `npm run createuser` prompts.
 //
+// This file is CommonJS (.cjs) on purpose: the application's package.json sets
+// "type": "module", which would otherwise force .js files into ESM and break
+// `require()`. Running as .cjs keeps it portable no matter the cwd.
+//
 // Usage:
-//   node scripts/create_admin.js --username admin --password "S3cret!" [--role admin]
-//   USERNAME=admin PASSWORD=... node scripts/create_admin.js
+//   node scripts/create_admin.cjs --username admin --password "S3cret!" [--role admin]
+//   USERNAME=admin PASSWORD=... node scripts/create_admin.cjs
 //
 // Reads/writes <INSTALL_DIR>/.data/users.json (same location the app uses).
 // =============================================================================

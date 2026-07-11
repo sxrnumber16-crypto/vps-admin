@@ -17,8 +17,10 @@
 Description=JTG Panel (PM2 managed Node.js application)
 Documentation=https://github.com/JishnuTheGamer/Jtg
 After=network-online.target docker.service nginx.service
-Wants=network-online.target docker.service
-Requires=docker.service
+Wants=network-online.target docker.service nginx.service
+# NOTE: Docker is a soft dependency. The web panel still serves even if the
+# Docker daemon cannot start (e.g. restricted/sandboxed environments). The
+# container-management features simply error until Docker is available.
 
 [Service]
 Type=simple

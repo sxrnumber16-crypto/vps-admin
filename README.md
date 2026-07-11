@@ -198,7 +198,7 @@ environment variables before running any script:
 | Browser warns about cert                 | DNS not ready at install; run `bash ssl.sh` again         |
 | 502 after update                         | `bash healthcheck.sh` (auto-restarts) or `bash update.sh` |
 | Port 3000 already in use                 | `systemctl stop jtg-panel` then check for stray `pm2`      |
-| Forgot admin password                    | `node /opt/jtg-panel/deploy/scripts/create_admin.js --username admin --password NEWPASS` |
+| Forgot admin password    | `node /opt/jtg-panel/deploy/scripts/create_admin.cjs --username admin --password NEWPASS` |
 | Panel unreachable after reboot           | `systemctl status jtg-panel nginx docker`                  |
 
 ---

@@ -85,7 +85,8 @@ run_step "Updating Ubuntu packages" retry 3 5 update_system
 install_base() {
   DEBIAN_FRONTEND=noninteractive apt-get install -y \
     git curl wget build-essential ca-certificates gnupg lsb-release \
-    unzip zip software-properties-common apt-transport-https
+    unzip zip software-properties-common apt-transport-https \
+    ufw fail2ban logrotate
 }
 run_step "Installing base tooling" retry 3 5 install_base
 
@@ -108,10 +109,11 @@ run_step "Installing Node.js ${NODE_MAJOR}.x + PM2" retry 3 10 install_node
 # Step 4 - Docker + Compose plugin
 # =============================================================================
 install_docker() {
-  if cmd_exists docker && systemctl is-active --quiet docker; then
-    info "Docker already installed and running"
+  if cmd_exists docker && systemctl list-unit-files docker.service >/dev/null 2>&1; then
+    info "Docker already installed - skipping repository setup"
   else
     install -m 0755 -d /etc/apt/keyrings
+    rm -f /etc/apt/keyrings/docker.gpg
     curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
     chmod a+r /etc/apt/keyrings/docker.gpg
     . /etc/os-release
@@ -119,9 +121,10 @@ install_docker() {
     apt-get update -y
     DEBIAN_FRONTEND=noninteractive apt-get install -y \
       docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-    systemctl enable --now docker
   fi
-  # Make sure the docker group exists
+  # Best-effort: Docker may be unavailable inside some virtualized sandboxes.
+  systemctl enable docker >/dev/null 2>&1 || true
+  systemctl start docker >/dev/null 2>&1 || true
   getent group docker >/dev/null || groupadd docker
 }
 run_step "Installing Docker Engine + Compose" retry 3 10 install_docker
@@ -274,7 +277,7 @@ create_admin() {
     info "Generated admin password: ${ADMIN_PASS}"
   fi
   su -s /bin/bash "${APP_USER}" -c \
-    "cd ${INSTALL_DIR} && node deploy/scripts/create_admin.js --username '${ADMIN_USER}' --password '${ADMIN_PASS}' --role admin"
+    "cd ${INSTALL_DIR} && node deploy/scripts/create_admin.cjs --username '${ADMIN_USER}' --password '${ADMIN_PASS}' --role admin"
   # Persist creds for the summary (protected file)
   echo "ADMIN_USER=${ADMIN_USER}" > "${STATE_DIR}/admin.env"
   echo "ADMIN_PASS=${ADMIN_PASS}" >> "${STATE_DIR}/admin.env"
